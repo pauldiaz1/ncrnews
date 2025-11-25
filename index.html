@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>North Central Railway India News</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f8fafd; }
+    .news-list { margin-top: 20px; }
+    .news-item { border-bottom: 1px solid #e8e8e8; padding: 18px 0; display: flex; gap: 20px; }
+    .news-thumb { width: 95px; height: 65px; object-fit: cover; border-radius: 5px; background: #f4f4f4; flex-shrink: 0; }
+    .news-content { flex: 1; }
+    .news-item a { font-weight: bold; font-size: 1.07em; text-decoration: none; color: #1a57a6; }
+    .meta { display: flex; align-items: center; gap: 10px; font-size: 0.95em; margin-top: 2px; margin-bottom: 3px; }
+    .source-icon { width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; }
+    .desc { margin: 0 0 4px 0; font-size: 1em; color: #222;}
+  </style>
+</head>
+<body>
+  <h1>North Central Railway India News</h1>
+
+  <label for="startDate">From Date:</label>
+  <input type="date" id="startDate" value="2025-11-01">
+  <label for="endDate">To Date:</label>
+  <input type="date" id="endDate" value="2025-11-23">
+  <label for="sortOrder">Sort By:</label>
+  <select id="sortOrder">
+    <option value="date_desc">Newest First</option>
+    <option value="date_asc">Oldest First</option>
+  </select>
+  <button onclick="fetchNews()">Get News</button>
+
+  <div class="news-list" id="newsResults"></div>
+
+  <script>
+    const apiKey = "5ffb7f6b0898ed09e8bc895a4efd4ce2e84c8d2f9fad48d892bf46d470ab8886";
+
+    async function fetchNews() {
+      const newsContainer = document.getElementById('newsResults');
+      newsContainer.innerHTML = 'Loading news...';
+
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const sortOrder = document.getElementById('sortOrder').value;
+
+      // site:.in for Indian domains, gl=in for country, hl=en for language
+      let q = `north central railway:.in after:${startDate} before:${endDate}`;
+      const url = `https://serpapi.com/search.json?engine=google_news&q=${encodeURIComponent(q)}&api_key=${apiKey}&tbm=nws&sort=date&gl=in&hl=en`;
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!data.news_results || data.news_results.length === 0) {
+          newsContainer.innerHTML = 'No news found for the selected filter.';
+          return;
+        }
+
+        let newsItems = data.news_results;
+        if (sortOrder === 'date_asc') {
+          newsItems = newsItems.slice().sort((a, b) =>
+            new Date(a.date) - new Date(b.date)
+          );
+        }
+
+        newsContainer.innerHTML = '';
+        newsItems.forEach(item => {
+          const sourceName = item.source && item.source.name ? item.source.name : 'Unknown';
+          const sourceIcon = item.source && item.source.icon ? item.source.icon : '';
+          const authors = item.authors ? item.authors.join(', ') : 'N/A';
+          const dateString = item.date ? new Date(item.date).toLocaleDateString() : '';
+          const thumbnail = item.thumbnail ? item.thumbnail : (item['thumbnail_small'] || '');
+
+          const newsDiv = document.createElement('div');
+          newsDiv.className = 'news-item';
+
+          newsDiv.innerHTML = `
+            ${thumbnail ? `<img src="${thumbnail}" class="news-thumb" alt="Thumbnail">` : ""}
+            <div class="news-content">
+              <a href="${item.link}" target="_blank">${item.title}</a>
+              <div class="meta">
+                <span>${dateString}</span>
+                ${sourceIcon ? `<img src="${sourceIcon}" class="source-icon" alt="Source Icon">` : ""}
+                <span><strong>Source:</strong> ${sourceName}</span>
+                <span><strong>Author:</strong> ${authors}</span>
+              </div>
+              <div class="desc">${item.snippet || ""}</div>
+            </div>
+          `;
+          newsContainer.appendChild(newsDiv);
+        });
+      } catch (error) {
+        newsContainer.innerHTML = 'Error loading news. ' + error;
+      }
+    }
+
+    window.onload = fetchNews;
+  </script>
+</body>
+</html>
